@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>kas 💵</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html><html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catatan Kas Pro</title>
+  <style>
+    body { font-family: Arial; background:#0f172a; color:white; padding:20px; }
+    .container { max-width:800px; margin:auto; background:#1e293b; padding:20px; border-radius:12px; }
+    h2 { text-align:center; }
+    input, select, button { width:100%; padding:10px; margin:5px 0; border-radius:8px; border:none; }
+    button { background:#22c55e; color:white; cursor:pointer; }
+    .danger { background:#ef4444; }
+    .export { background:#3b82f6; }
+    table { width:100%; margin-top:15px; border-collapse: collapse; }
+    th, td { padding:8px; border-bottom:1px solid #334155; text-align:center; }
+    .saldo { font-weight:bold; margin-top:10px; font-size:18px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>💰 Catatan Kas Pro</h2>  <input type="date" id="tanggal">
+  <input list="listKeterangan" type="text" id="sumber" placeholder="Keterangan">
+  <datalist id="listKeterangan"></datalist>
+  <input type="number" id="jumlah" placeholder="Jumlah (Rp)">
+  <select id="tipe">
+    <option value="masuk">Uang Masuk</option>
+    <option value="keluar">Uang Keluar</option>
+  </select><button onclick="tambahData()">Tambah</button> <button class="danger" onclick="resetData()">Reset</button> <button class="export" onclick="exportCSV()">Export CSV</button>
+
+  <input type="date" id="filterTanggal" onchange="render()">  <table>
+    <thead>
+      <tr>
+        <th>Tanggal</th>
+        <th>Keterangan</th>
+        <th>Tipe</th>
+        <th>Jumlah</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="data"></tbody>
+  </table>  <div class="saldo">Saldo: Rp <span id="total">0</span></div>
+</div><script>
+let dataKas = JSON.parse(localStorage.getItem('kas')) || [];
+let listKet = JSON.parse(localStorage.getItem('keteranganList')) || [];
+
+function render(){
+  const datalist = document.getElementById('listKeterangan');
+  datalist.innerHTML = '';
+  listKet.forEach(k => {
+    datalist.innerHTML += `<option value="${k}">`;
+  });
+  let total = 0;
+  const tbody = document.getElementById('data');
+  const filter = document.getElementById('filterTanggal').value;
+  tbody.innerHTML = '';
+
+  dataKas.forEach((item, index)=>{
+    if(filter && item.tanggal !== filter) return;
+
+    if(item.tipe === 'masuk') total += item.jumlah;
+    else total -= item.jumlah;
+
+    const row = `<tr>
+      <td>${item.tanggal}</td>
+      <td>${item.sumber}</td>
+      <td>${item.tipe}</td>
+      <td>${item.jumlah.toLocaleString()}</td>
+      <td><button onclick="hapus(${index})">❌</button></td>
+    </tr>`;
+    tbody.innerHTML += row;
+  });
+
+  document.getElementById('total').innerText = total.toLocaleString();
+}
+
+function tambahData(){
+  const tanggal = document.getElementById('tanggal').value;
+  const sumber = document.getElementById('sumber').value;
+  const jumlah = parseInt(document.getElementById('jumlah').value);
+  const tipe = document.getElementById('tipe').value;
+
+  if(!tanggal || !sumber || !jumlah) return alert('Isi semua data!');
+
+  dataKas.push({tanggal, sumber, jumlah, tipe});
+
+  if(!listKet.includes(sumber)){
+    listKet.push(sumber);
+    localStorage.setItem('keteranganList', JSON.stringify(listKet));
+  }
+  localStorage.setItem('kas', JSON.stringify(dataKas));
+  render();
+
+  document.getElementById('tanggal').value = '';
+  document.getElementById('sumber').value = '';
+  document.getElementById('jumlah').value = '';
+}
+
+function hapus(index){
+  dataKas.splice(index,1);
+  localStorage.setItem('kas', JSON.stringify(dataKas));
+  render();
+}
+
+function resetData(){
+  if(confirm('Yakin hapus semua data?')){
+    dataKas = [];
+    localStorage.removeItem('kas');
+    render();
+  }
+}
+
+function exportCSV(){
+  let csv = 'Tanggal,Keterangan,Tipe,Jumlah\n';
+  dataKas.forEach(item=>{
+    csv += `${item.tanggal},${item.sumber},${item.tipe},${item.jumlah}\n`;
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', 'kas.csv');
+  a.click();
+}
+
+render();
+</script></body>
+</html>
+    
+  </body>
+  
+</html>
